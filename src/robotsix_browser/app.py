@@ -395,6 +395,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: ClickRequest,
         manager: SessionManager = Depends(get_manager),
     ) -> ActionResponse:
+        """Click a selector in the session's page.
+
+        Looks up the session and delegates to ``operations.click``.
+
+        Raises:
+            HTTPException: 404 when the selector is not found
+                (``SelectorNotFoundError``).
+        """
         session = _lookup(manager, session_id)
         try:
             url = await operations.click(session.page, request)
@@ -467,6 +475,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         selector: str = Query(..., description="CSS selector of the field to read"),
         manager: SessionManager = Depends(get_manager),
     ) -> ValueResponse:
+        """Read the current value of the given CSS selector.
+
+        Looks up the session and delegates to ``operations.read_value``.
+
+        Raises:
+            HTTPException: 404 when the selector is not found
+                (``SelectorNotFoundError``).
+        """
         session = _lookup(manager, session_id)
         try:
             current = await operations.read_value(session.page, selector)
