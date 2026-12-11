@@ -12,7 +12,6 @@ from robotsix_browser.credential_fill import (
     LoginFieldNotFoundError,
     _dismiss_consent_walls,
     _fill_across_frames,
-    _fill_first_existing,
     _is_auth_frame,
     _is_consent_redirect,
     _login_frames,
@@ -196,6 +195,12 @@ class _DetectionFakePage:
         self._present = set() if present is None else present
         self._aria_names = set() if aria_names is None else aria_names
         self.filled: list[tuple[str, str]] = []
+        # Single-frame surface mirroring Playwright's ``main_frame`` /
+        # ``frames`` so :func:`_fill_across_frames` (which scopes detection
+        # via ``_login_frames``) can drive the two-step fill the same way
+        # ``fill_credentials`` does.
+        self.main_frame = self
+        self.frames = [self]
 
     def locator(self, selector: str) -> _DetectionFakeLocator:
         return _DetectionFakeLocator(self, selector, selector in self._present)
@@ -233,16 +238,16 @@ async def _fill_guest_credentials(page: Any) -> list[tuple[str, str]]:
     The caller-supplied literals ``#user`` / ``#pass`` exist on none of the
     fixture forms, so binding must come from the candidate fallback tiers.
     """
-    await _fill_first_existing(
+    await _fill_across_frames(
         page,
-        _username_candidates(page, "#user"),
+        lambda scope: _username_candidates(scope, "#user"),
         "alice@example.com",
         field_label="username",
         timeout_ms=500,
     )
-    await _fill_first_existing(
+    await _fill_across_frames(
         page,
-        _password_candidates(page, "#pass"),
+        lambda scope: _password_candidates(scope, "#pass"),
         "s3cr3t",
         field_label="password",
         timeout_ms=500,
@@ -774,8 +779,13 @@ async def test_fill_detection_without_client_selector_uses_fallbacks() -> None:
     candidates = _username_candidates(frame, None)
     # Exactly the caller-selector tier is dropped; nothing else changes.
     assert len(candidates) == len(_username_candidates(frame, "#user")) - 1
-    await _fill_first_existing(
-        frame, candidates, "alice@example.com", field_label="username", timeout_ms=1
+    page = _FramesFakePage(frame)
+    await _fill_across_frames(
+        page,
+        lambda scope: _username_candidates(scope, None),
+        "alice@example.com",
+        field_label="username",
+        timeout_ms=1,
     )
     assert frame.fill_log == [
         ("https://example.com/login", "#email", "alice@example.com")
