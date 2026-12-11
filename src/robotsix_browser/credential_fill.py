@@ -323,32 +323,6 @@ def _password_candidates(scope: Any, client_selector: str | None) -> list[Locato
     ]
 
 
-async def _fill_first_existing(
-    page: Page,
-    candidates: list[Locator],
-    value: str,
-    *,
-    field_label: str,
-    timeout_ms: int,
-) -> None:
-    """Fill the first candidate that exists on the current page.
-
-    Falls through the prioritized candidate list so field location uses
-    ARIA/accessible attributes plus the known-id fallbacks rather than one
-    hard-coded selector.  Raises :class:`LoginFieldNotFoundError` (clean 4xx)
-    when no candidate matches, keeping the previous fill-credentials clean
-    failure behavior.
-    """
-    first_selector = candidates[0]
-    for candidate in candidates:
-        if await candidate.count():
-            await _fill_login_field(page, candidate, value, timeout_ms=timeout_ms)
-            return
-    raise LoginFieldNotFoundError(
-        f"login {field_label} field {first_selector} not found on current page"
-    )
-
-
 async def _field_visible(
     page: Page, candidates: Callable[[Any], list[Locator]]
 ) -> bool:
