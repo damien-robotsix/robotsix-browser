@@ -46,7 +46,7 @@ repos:
         args: [--pedantic, --min-severity, medium]
 
   - repo: https://github.com/hadolint/hadolint
-    rev: 2eece55955ced00200be9729e9728cb7dacca505  # v2.15.1
+    rev: 6e05d22701e9743bc9985653616019c703ab2524  # v2.19.0
     hooks:
       - id: hadolint-docker
         args: [--failure-threshold, warning]
